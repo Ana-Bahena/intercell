@@ -1,0 +1,80 @@
+name: INTERCELL Continuous Integration (CI)
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  # ==========================================================
+  # JOB 1: VALIDACIÓN CONTINUA DE FLUTTER (MÓVIL)
+  # ==========================================================
+  flutter-validation:
+    name: Flutter Lint & Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout del Repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Java SDK (Requerido para Android toolchain)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Configurar Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Verificar Versión de Flutter
+        run: flutter --version
+
+      - name: Instalar Dependencias de Flutter
+        run: flutter pub get
+
+      - name: Análisis Estático de Código (Linter)
+        run: flutter analyze
+
+      - name: Ejecutar Pruebas Unitarias y de Integración con Cobertura
+        run: flutter test --coverage
+
+      - name: Cargar Reporte de Cobertura LCOV
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-coverage-report
+          path: frontend/coverage/lcov.info
+
+  # ==========================================================
+  # JOB 2: VALIDACIÓN CONTINUA DE BACKEND (NODE.JS / REST API)
+  # ==========================================================
+  backend-validation:
+    name: Node.js Backend Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout del Repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: backend/package.json
+
+      - name: Instalar Dependencias de Backend
+        run: npm install
+
+      - name: Ejecutar Suite de Pruebas Unitarias e Integración
+        run: npm test
