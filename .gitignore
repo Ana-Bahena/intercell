@@ -22,6 +22,7 @@ Thumbs.db
 
 # Flutter / Dart build files
 frontend/.dart_tool/
+frontend/.dart_temp/
 frontend/.flutter-plugins
 frontend/.flutter-plugins-dependencies
 frontend/.packages
