@@ -1,0 +1,17 @@
+backend/
+pgdata/
+node_modules/
+package.json
+package-lock.json
+.git/
+.github/
+.idea/
+frontend/.dart_tool/
+frontend/.dart_temp/
+frontend/build/
+frontend/coverage/
+frontend/android/
+frontend/ios/
+frontend/linux/
+frontend/macos/
+frontend/windows/
