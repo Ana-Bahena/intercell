@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../services/api_service.dart';
@@ -23,7 +23,8 @@ class _AgregarProductoScreenState extends State<AgregarProductoScreen> {
 
   List<Categoria> _categorias = [];
   int? _categoriaId;
-  File? _imagenSeleccionada;
+  XFile? _imagenSeleccionada;
+  Uint8List? _imagenBytes;
   bool _cargando = false;
   bool _cargandoCategorias = true;
 
@@ -60,8 +61,10 @@ class _AgregarProductoScreenState extends State<AgregarProductoScreen> {
       );
 
       if (imagen != null) {
+        final bytes = await imagen.readAsBytes();
         setState(() {
-          _imagenSeleccionada = File(imagen.path);
+          _imagenSeleccionada = imagen;
+          _imagenBytes = bytes;
         });
       }
     } catch (e) {
@@ -266,11 +269,11 @@ class _AgregarProductoScreenState extends State<AgregarProductoScreen> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Colors.grey.shade300),
                     ),
-                    child: _imagenSeleccionada != null
+                    child: _imagenBytes != null
                         ? ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Image.file(
-                        _imagenSeleccionada!,
+                      child: Image.memory(
+                        _imagenBytes!,
                         fit: BoxFit.cover,
                       ),
                     )

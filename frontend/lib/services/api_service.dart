@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/constants.dart';
 import '../models/usuario.dart';
-import 'dart:io';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -223,8 +223,13 @@ class ApiService {
   }
    */
 
-  Future<Map<String, dynamic>> crearProducto({required String nombre, String? descripcion, required double precio,
-    required int stock, required int categoriaId, File? imagen,
+  Future<Map<String, dynamic>> crearProducto({
+    required String nombre,
+    String? descripcion,
+    required double precio,
+    required int stock,
+    required int categoriaId,
+    XFile? imagen,
   }) async {
     final token = await obtenerToken();
     final uri = Uri.parse('${Constants.baseUrl}/productos');
@@ -243,12 +248,15 @@ class ApiService {
     request.fields['stock'] = stock.toString();
     request.fields['categoria_id'] = categoriaId.toString();
 
-    // Imagen (si existe)
+    // Imagen (compatible con Web/PWA y Móvil)
     if (imagen != null) {
+      final bytes = await imagen.readAsBytes();
+      final nombreArchivo = imagen.name.contains('.') ? imagen.name : 'producto.jpg';
       request.files.add(
-        await http.MultipartFile.fromPath(
-          'imagen',           // debe coincidir con upload.single('imagen')
-          imagen.path,
+        http.MultipartFile.fromBytes(
+          'imagen', // debe coincidir con upload.single('imagen')
+          bytes,
+          filename: nombreArchivo,
         ),
       );
     }
