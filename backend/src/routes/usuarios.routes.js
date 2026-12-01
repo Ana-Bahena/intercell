@@ -32,6 +32,51 @@ router.get('/', verificarToken, soloAdmin, async (req, res) => {
   }
 });
 
+// Actualizar propio perfil de usuario
+router.put('/perfil', verificarToken, async (req, res) => {
+  try {
+    const { nombre, apellido, email, telefono, password } = req.body;
+
+    if (!nombre || nombre.trim() === '') {
+      return res.status(400).json({ mensaje: 'El nombre no puede estar vacío' });
+    }
+
+    if (email) {
+      const emailCheck = await pool.query('SELECT id FROM usuarios WHERE email = $1 AND id != $2', [email, req.usuario.id]);
+      if (emailCheck.rows.length > 0) {
+        return res.status(400).json({ mensaje: 'El correo ya está registrado por otro usuario' });
+      }
+    }
+
+    let query = `
+      UPDATE usuarios
+      SET nombre = $1, apellido = $2, email = COALESCE($3, email), telefono = $4, updated_at = NOW()
+    `;
+    const params = [nombre, apellido || null, email || null, telefono || null];
+
+    if (password && password.trim().length >= 6) {
+      const passwordHash = await bcrypt.hash(password, 10);
+      params.push(passwordHash);
+      query += `, password_hash = $${params.length}`;
+    }
+
+    params.push(req.usuario.id);
+    query += ` WHERE id = $${params.length}
+               RETURNING id, nombre, apellido, email, telefono, estado`;
+
+    const result = await pool.query(query, params);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ mensaje: 'Usuario no encontrado' });
+    }
+
+    const usuarioActualizado = { ...result.rows[0], rol: req.usuario.rol };
+    res.json({ mensaje: 'Perfil actualizado correctamente', usuario: usuarioActualizado });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al actualizar perfil', error: error.message });
+  }
+});
+
 // Cambiar estado (activo / inactivo)
 router.put('/:id/estado', verificarToken, soloAdmin, async (req, res) => {
   try {

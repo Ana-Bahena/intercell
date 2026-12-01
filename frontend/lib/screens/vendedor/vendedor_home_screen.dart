@@ -3,6 +3,7 @@ import '../../services/api_service.dart';
 import '../../models/usuario.dart';
 import '../../models/producto.dart';
 import '../auth/login_screen.dart';
+import '../auth/editar_perfil_screen.dart';
 import 'agregar_producto_screen.dart';
 import '../../utils/constants.dart';
 import 'package:intl/intl.dart';
@@ -119,13 +120,6 @@ class _VendedorHomeScreenState extends State<VendedorHomeScreen> {
               ? 'Mis Ventas'
               : 'Mi Perfil',
         ),
-        actions: [
-          if (_currentIndex == 2)
-            IconButton(
-              icon: const Icon(Icons.logout),
-              onPressed: _cerrarSesion,
-            ),
-        ],
       ),
       body: pantallas[_currentIndex],
       bottomNavigationBar: NavigationBar(
@@ -337,7 +331,7 @@ class _VendedorHomeScreenState extends State<VendedorHomeScreen> {
                       color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
-                  const Text('Total ganado', style: TextStyle(fontSize: 13)),
+                  const Text('Ventas Totales', style: TextStyle(fontSize: 13)),
                 ],
               ),
             ],
@@ -357,6 +351,12 @@ class _VendedorHomeScreenState extends State<VendedorHomeScreen> {
                     DateTime.now();
                 final subtotal =
                     double.tryParse(venta['subtotal'].toString()) ?? 0.0;
+                final rawImg = venta['imagen_principal'] ?? venta['imagenPrincipal'];
+                final url = rawImg != null && rawImg.toString().isNotEmpty
+                    ? (rawImg.toString().startsWith('http')
+                        ? rawImg.toString()
+                        : '${Constants.imageBaseUrl}${rawImg.toString()}')
+                    : null;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
@@ -367,6 +367,22 @@ class _VendedorHomeScreenState extends State<VendedorHomeScreen> {
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
+                    ),
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 50,
+                        height: 50,
+                        color: Colors.grey.shade100,
+                        child: url != null
+                            ? Image.network(
+                                url,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(Icons.image),
+                              )
+                            : const Icon(Icons.image_outlined),
+                      ),
                     ),
                     title: Text(
                       venta['nombre_producto'] ?? '',
@@ -461,6 +477,29 @@ class _VendedorHomeScreenState extends State<VendedorHomeScreen> {
             subtitle: Text(_usuario!.telefono ?? 'No registrado'),
           ),
           const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () async {
+                final res = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EditarPerfilScreen(usuario: _usuario!),
+                  ),
+                );
+                if (res == true) {
+                  final u = await _api.obtenerUsuarioActual();
+                  setState(() => _usuario = u);
+                }
+              },
+              icon: const Icon(Icons.edit),
+              label: const Text('Editar perfil'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(

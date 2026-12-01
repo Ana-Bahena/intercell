@@ -45,6 +45,29 @@ class ApiService {
     return headers;
   }
 
+  dynamic _parseJson(http.Response response) {
+    try {
+      return jsonDecode(response.body);
+    } catch (e) {
+      if (response.body.trim().startsWith('<')) {
+        throw Exception(
+          'Error ${response.statusCode}: El servidor respondió HTML en lugar de JSON. Verifica que el backend esté ejecutándose.',
+        );
+      }
+      throw Exception('Respuesta no válida del servidor.');
+    }
+  }
+
+  List<dynamic> _parseListResponse(http.Response response) {
+    final decoded = _parseJson(response);
+    if (decoded is List) {
+      return decoded;
+    } else if (decoded is Map<String, dynamic> && decoded.containsKey('data') && decoded['data'] is List) {
+      return decoded['data'] as List<dynamic>;
+    }
+    return [];
+  }
+
   // ==================== AUTH ====================
   Future<Map<String, dynamic>> login(String email, String password) async {
     final response = await client
@@ -55,7 +78,7 @@ class ApiService {
         )
         .timeout(const Duration(seconds: 10));
 
-    final data = jsonDecode(response.body);
+    final data = _parseJson(response);
 
     if (response.statusCode == 200) {
       await guardarToken(data['token']);
@@ -88,7 +111,7 @@ class ApiService {
       }),
     );
 
-    final data = jsonDecode(response.body);
+    final data = _parseJson(response);
 
     if (response.statusCode == 201) {
       await guardarToken(data['token']);
@@ -97,6 +120,36 @@ class ApiService {
       return data;
     } else {
       throw Exception(data['mensaje'] ?? 'Error al registrarse');
+    }
+  }
+
+  Future<Map<String, dynamic>> actualizarPerfil({
+    required String nombre,
+    String? apellido,
+    String? email,
+    String? telefono,
+    String? password,
+  }) async {
+    final response = await http.put(
+      Uri.parse('${Constants.baseUrl}/usuarios/perfil'),
+      headers: await _headers(conAuth: true),
+      body: jsonEncode({
+        'nombre': nombre,
+        'apellido': apellido,
+        if (email != null && email.isNotEmpty) 'email': email,
+        'telefono': telefono,
+        if (password != null && password.isNotEmpty) 'password': password,
+      }),
+    );
+
+    final data = _parseJson(response);
+
+    if (response.statusCode == 200) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('usuario', jsonEncode(data['usuario']));
+      return data;
+    } else {
+      throw Exception(data['mensaje'] ?? 'Error al actualizar perfil');
     }
   }
 
@@ -115,7 +168,7 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+      return _parseListResponse(response);
     } else {
       throw Exception('Error al obtener categorías');
     }
@@ -134,7 +187,7 @@ class ApiService {
         .timeout(const Duration(seconds: 10));
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body);
+      return _parseListResponse(response);
     } else {
       throw Exception('Error al obtener productos');
     }

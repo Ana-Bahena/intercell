@@ -103,7 +103,8 @@ router.get('/mis-compras', verificarToken, async (req, res) => {
                 'nombre_producto', vd.nombre_producto,
                 'cantidad', vd.cantidad,
                 'precio_unitario', vd.precio_unitario,
-                'subtotal', vd.subtotal
+                'subtotal', vd.subtotal,
+                'imagen_principal', (SELECT url_imagen FROM producto_imagenes pi WHERE pi.producto_id = vd.producto_id AND pi.es_principal = true LIMIT 1)
               )) as items
        FROM ventas v
        JOIN venta_detalle vd ON vd.venta_id = v.id
@@ -123,7 +124,8 @@ router.get('/mis-ventas', verificarToken, async (req, res) => {
   try {
     const result = await pool.query(
       `SELECT vd.*, v.fecha_venta, v.total as total_venta,
-              u.nombre as cliente_nombre, u.email as cliente_email
+              u.nombre as cliente_nombre, u.email as cliente_email,
+              (SELECT url_imagen FROM producto_imagenes pi WHERE pi.producto_id = vd.producto_id AND pi.es_principal = true LIMIT 1) as imagen_principal
        FROM venta_detalle vd
        JOIN ventas v ON v.id = vd.venta_id
        JOIN usuarios u ON u.id = v.comprador_id
@@ -146,14 +148,15 @@ router.get('/admin/historial', verificarToken, soloAdmin, async (req, res) => {
       SELECT vd.*, v.fecha_venta, v.total as total_venta, v.estado as estado_venta,
              u.nombre as cliente_nombre, u.email as cliente_email,
              vend.nombre as vendedor_nombre, r.nombre as tipo_vendedor,
-             cat.nombre as categoria
+             cat.nombre as categoria,
+             (SELECT url_imagen FROM producto_imagenes pi WHERE pi.producto_id = vd.producto_id AND pi.es_principal = true LIMIT 1) as imagen_principal
       FROM venta_detalle vd
       JOIN ventas v ON v.id = vd.venta_id
       JOIN usuarios u ON u.id = v.comprador_id
       JOIN usuarios vend ON vend.id = vd.vendedor_id
       JOIN roles r ON r.id = vend.rol_id
-      JOIN productos p ON p.id = vd.producto_id
-      JOIN categorias cat ON cat.id = p.categoria_id
+      LEFT JOIN productos p ON p.id = vd.producto_id
+      LEFT JOIN categorias cat ON cat.id = p.categoria_id
     `;
 
     if (tipo === 'personales') {

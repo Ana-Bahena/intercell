@@ -5,6 +5,7 @@ import '../../models/usuario.dart';
 import '../../models/producto.dart';
 import '../../utils/constants.dart';
 import '../auth/login_screen.dart';
+import '../auth/editar_perfil_screen.dart';
 import '../vendedor/agregar_producto_screen.dart';
 import '../vendedor/editar_producto_screen.dart';
 import 'agregar_usuario_screen.dart';
@@ -213,13 +214,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               ? 'Ventas'
               : 'Mi Perfil',
         ),
-        actions: [
-          if (_currentIndex == 3)
-            IconButton(
-              icon: const Icon(Icons.logout),
-              onPressed: _cerrarSesion,
-            ),
-        ],
       ),
       body: pantallas[_currentIndex],
       bottomNavigationBar: NavigationBar(
@@ -706,9 +700,32 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               itemCount: lista.length,
               itemBuilder: (context, index) {
                 final p = lista[index];
+                final rawImg = p['imagen_principal'] ?? p['imagenPrincipal'];
+                final url = rawImg != null && rawImg.toString().isNotEmpty
+                    ? (rawImg.toString().startsWith('http')
+                        ? rawImg.toString()
+                        : '${Constants.imageBaseUrl}${rawImg.toString()}')
+                    : null;
+
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 50,
+                        height: 50,
+                        color: Colors.grey.shade100,
+                        child: url != null
+                            ? Image.network(
+                                url,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(Icons.image),
+                              )
+                            : const Icon(Icons.image_outlined),
+                      ),
+                    ),
                     title: Text(
                       p['nombre'] ?? '',
                       style: const TextStyle(
@@ -737,6 +754,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final formatoMoneda =
     NumberFormat.currency(symbol: '\$', decimalDigits: 2);
 
+    double ventasTotales = 0.0;
+    for (final v in lista) {
+      ventasTotales += double.tryParse(v['subtotal']?.toString() ?? '0') ?? 0.0;
+    }
+
     return Column(
       children: [
         Padding(
@@ -758,6 +780,32 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                   Text('Vendedores (${_ventasVendedores.length})'),
                   selected: _tabVentas == 1,
                   onSelected: (_) => setState(() => _tabVentas = 1),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Ventas Totales (${lista.length}):',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                formatoMoneda.format(ventasTotales),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ],
@@ -787,10 +835,32 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 final subtotal = double.tryParse(
                     v['subtotal'].toString()) ??
                     0.0;
+                final rawImg = v['imagen_principal'] ?? v['imagenPrincipal'];
+                final url = rawImg != null && rawImg.toString().isNotEmpty
+                    ? (rawImg.toString().startsWith('http')
+                        ? rawImg.toString()
+                        : '${Constants.imageBaseUrl}${rawImg.toString()}')
+                    : null;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        width: 50,
+                        height: 50,
+                        color: Colors.grey.shade100,
+                        child: url != null
+                            ? Image.network(
+                                url,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) =>
+                                    const Icon(Icons.image),
+                              )
+                            : const Icon(Icons.image_outlined),
+                      ),
+                    ),
                     title: Text(
                       v['nombre_producto'] ?? '',
                       style: const TextStyle(
@@ -868,6 +938,26 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             backgroundColor: Colors.orange.shade100,
           ),
           const SizedBox(height: 32),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () async {
+                final res = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EditarPerfilScreen(usuario: _usuario!),
+                  ),
+                );
+                if (res == true) _cargarUsuario();
+              },
+              icon: const Icon(Icons.edit),
+              label: const Text('Editar perfil'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(

@@ -98,34 +98,20 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Logo / Icono
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.directions_car_filled,
-                      size: 60,
-                      color: colorScheme.primary,
-                    ),
+                  // Logo
+                  Image.asset(
+                    'assets/images/logo.png',
+                    width: 330,
+                    height: 330,
+                    fit: BoxFit.contain,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 8),
 
                   Text(
-                    'INTERCELL',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
                     'Inicia sesión para continuar',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
+                    style: TextStyle(color: Colors.blue.shade700, fontSize: 16, fontWeight: FontWeight.w500),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 24),
 
                   // Campo Email
                   TextFormField(

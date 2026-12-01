@@ -4,6 +4,7 @@ import '../../models/usuario.dart';
 import '../../models/producto.dart';
 import '../../models/categoria.dart';
 import '../auth/login_screen.dart';
+import '../auth/editar_perfil_screen.dart';
 import '../../utils/constants.dart';
 import 'detalle_producto_screen.dart';
 import 'package:intl/intl.dart';
@@ -127,14 +128,6 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
               ? 'Mis Compras'
               : 'Mi Perfil',
         ),
-        actions: [
-          if (_currentIndex == 2)
-            IconButton(
-              icon: const Icon(Icons.logout),
-              onPressed: _cerrarSesion,
-              tooltip: 'Cerrar sesión',
-            ),
-        ],
       ),
       body: pantallas[_currentIndex],
       bottomNavigationBar: NavigationBar(
@@ -365,10 +358,34 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
 
                   // Ítems de la compra
                   ...items.map((item) {
+                    final rawImg = item['imagen_principal'] ?? item['imagenPrincipal'];
+                    final url = rawImg != null && rawImg.toString().isNotEmpty
+                        ? (rawImg.toString().startsWith('http')
+                            ? rawImg.toString()
+                            : '${Constants.imageBaseUrl}${rawImg.toString()}')
+                        : null;
+
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(
                         children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              color: Colors.grey.shade100,
+                              child: url != null
+                                  ? Image.network(
+                                      url,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          const Icon(Icons.image, size: 20),
+                                    )
+                                  : const Icon(Icons.image_outlined, size: 20),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               item['nombre_producto'] ?? '',
@@ -468,6 +485,26 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
             subtitle: Text(_usuario!.estado),
           ),
           const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () async {
+                final res = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EditarPerfilScreen(usuario: _usuario!),
+                  ),
+                );
+                if (res == true) _cargarUsuario();
+              },
+              icon: const Icon(Icons.edit),
+              label: const Text('Editar perfil'),
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
